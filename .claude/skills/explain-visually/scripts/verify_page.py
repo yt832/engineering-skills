@@ -15,13 +15,33 @@ import argparse
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# Chrome を探す順序。環境変数 CHROME_PATH が最優先で、次に macOS の既定パス、最後に PATH 上のコマンド名
+MACOS_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME_COMMANDS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+
+
+def find_chrome() -> str | None:
+    """起動できる Chrome の実行ファイルのパスを返す。見つからなければ None。"""
+    env_path = os.environ.get("CHROME_PATH")
+    if env_path and Path(env_path).exists():
+        return env_path
+    if Path(MACOS_CHROME).exists():
+        return MACOS_CHROME
+    for command in CHROME_COMMANDS:
+        found = shutil.which(command)
+        if found:
+            return found
+    return None
+
+
+CHROME = find_chrome()
 
 # ページ高さをDOMから取得できなかった場合に使う高さ。
 # Chrome の --screenshot はウィンドウ高さを超える部分を写さないため、実際の高さを使うのが基本
@@ -90,8 +110,9 @@ def main() -> int:
     if not html.is_file():
         print(json.dumps({"ok": False, "error": f"ファイルが見つかりません: {html}"}, ensure_ascii=False))
         return 1
-    if not Path(CHROME).exists():
-        print(json.dumps({"ok": False, "error": f"Google Chrome が見つかりません: {CHROME}"}, ensure_ascii=False))
+    if CHROME is None:
+        searched = ", ".join(("$CHROME_PATH", MACOS_CHROME, *CHROME_COMMANDS))
+        print(json.dumps({"ok": False, "error": f"Google Chrome が見つかりません。探した場所: {searched}"}, ensure_ascii=False))
         return 1
 
     url = html.as_uri()

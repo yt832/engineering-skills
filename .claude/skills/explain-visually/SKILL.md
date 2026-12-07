@@ -25,9 +25,10 @@ disable-model-invocation: true
 
 ## 前提条件
 
-- Google Chrome がインストール済み（`/Applications/Google Chrome.app`）
+- Google Chrome がインストール済み（macOS は `/Applications/Google Chrome.app`、Linux は PATH 上の `google-chrome` / `google-chrome-stable` / `chromium` / `chromium-browser`）。別の場所にある場合は環境変数 `CHROME_PATH` で実行ファイルを指定する
 - PRを対象にする場合は `gh` が認証済み
-- `verify_page.py` と `open` は**Bashのサンドボックスの外で実行する**。サンドボックス内ではChromeがプロファイルを作成できず起動に失敗し、CDNにも到達できない
+- ページを開くコマンドは macOS では `open`、Linux では `xdg-open`。以下では両方をまとめて「開くコマンド」と呼ぶ
+- `verify_page.py` と開くコマンドは**Bashのサンドボックスの外で実行する**。サンドボックス内ではChromeがプロファイルを作成できず起動に失敗し、CDNにも到達できない
 
 ## 手順
 
@@ -116,7 +117,10 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/verify_page.py" /tmp/explain-visually/<対�
 **サンドボックスの外で**実行する。
 
 ```bash
+# macOS
 open /tmp/explain-visually/<対象名>.html
+# Linux
+xdg-open /tmp/explain-visually/<対象名>.html
 ```
 
 ユーザーには、ページに置いた識別子を使って深掘りを頼めることを伝える。
